@@ -218,3 +218,4 @@ android/                 [新增] Capacitor 原生 Android 工程目录 (APK 打
 public/                  公用静态资源与占位图素材
 dist/                    桌面端 (Windows/Mac) 的本地最终打包产物 (.exe / .dmg)
 ```
+"# Map-of-us-V2" 
