@@ -15,10 +15,15 @@ type AuthPayload = {
 
 const secureCookie = process.env.NODE_ENV === "production" && process.env.MAP_OF_US_DESKTOP !== "1";
 
-const getSecret = () => process.env.AUTH_COOKIE_SECRET;
+const isProduction = process.env.NODE_ENV === "production";
+
+const getSecret = () =>
+  process.env.AUTH_COOKIE_SECRET || (isProduction ? undefined : "map-of-us-dev-secret");
 
 const getPassword = (role: AuthRole) =>
-  role === "admin" ? process.env.ADMIN_PASSWORD : process.env.SITE_PASSWORD;
+  role === "admin"
+    ? process.env.ADMIN_PASSWORD || (isProduction ? undefined : "1234")
+    : process.env.SITE_PASSWORD || (isProduction ? undefined : "1234");
 
 const safeEqual = (left: string, right: string) => {
   const leftBuffer = Buffer.from(left);
@@ -81,7 +86,7 @@ const verifyToken = (token?: string): AuthRole | null => {
 export const getMissingAuthEnv = (includePasswords = false) => {
   const missing: string[] = [];
 
-  if (!process.env.AUTH_COOKIE_SECRET) missing.push("AUTH_COOKIE_SECRET");
+  if (isProduction && !process.env.AUTH_COOKIE_SECRET) missing.push("AUTH_COOKIE_SECRET");
   if (includePasswords && !process.env.SITE_PASSWORD) missing.push("SITE_PASSWORD");
   if (includePasswords && !process.env.ADMIN_PASSWORD) missing.push("ADMIN_PASSWORD");
 

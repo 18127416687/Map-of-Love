@@ -12,7 +12,8 @@ import { memories, type Memory } from "@/data/memories";
 import { LocalPrivacyImage, LocalPrivacyImg } from "@/components/LocalPrivacyImage";
 import { fetchMemoriesDeduplicated } from "@/components/province/Shared";
 
-const isBrowserImageUrl = (url: string) => url.startsWith("data:image/") || url.startsWith("https://");
+const isBrowserImageUrl = (url: string) =>
+  url.startsWith("data:image/") || url.startsWith("http://") || url.startsWith("https://");
 const randomMemoryCount = 3;
 
 function pickRandomMemories(items: Memory[]) {

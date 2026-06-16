@@ -34,7 +34,8 @@ type MemoryItem = {
   city?: (typeof cities)[number];
 };
 
-const isBrowserImageUrl = (url: string) => url.startsWith("data:image/") || url.startsWith("https://");
+const isBrowserImageUrl = (url: string) =>
+  url.startsWith("data:image/") || url.startsWith("http://") || url.startsWith("https://");
 
 const memoryMonthLabel = (memory: Memory) => {
   const match = /^(\d{4})\.(\d{2})\.\d{2}$/.exec(memory.date);

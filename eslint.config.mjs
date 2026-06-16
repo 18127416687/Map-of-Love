@@ -13,8 +13,10 @@ const eslintConfig = defineConfig([
     "build/**",
     "dist/**",
     "next-env.d.ts",
+    "android/app/src/main/assets/public/**",
     // Electron desktop wrapper runs in Node (CommonJS), not the Next.js app.
     "electron/**",
+    "scripts/after-pack.cjs",
   ]),
 ]);
 

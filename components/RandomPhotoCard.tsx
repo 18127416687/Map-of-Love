@@ -23,7 +23,8 @@ interface RandomPhoto {
   text: string;
 }
 
-const isBrowserImageUrl = (url: string) => url.startsWith("data:image/") || url.startsWith("https://");
+const isBrowserImageUrl = (url: string) =>
+  url.startsWith("data:image/") || url.startsWith("http://") || url.startsWith("https://");
 
 function collectMemories(localMemories: LocalMemoryStore) {
   const localItems = Object.values(localMemories).flat();

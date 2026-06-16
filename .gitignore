@@ -38,6 +38,11 @@ yarn-error.log*
 data/*.private.json
 data/*.backup-*
 
+# private photos
+/public/photos/**
+!/public/photos/
+!/public/photos/.gitkeep
+
 # archived generated/source assets not used by the app
 /archive/
 /awesome-design-md/

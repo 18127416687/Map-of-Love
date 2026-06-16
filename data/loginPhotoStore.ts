@@ -17,12 +17,13 @@ const legacyDatabaseVersion = 1;
 const legacySettingsKey = "mapofus:settings";
 const migrationDoneKey = "mapofus:loginPhotos:migratedToServerV2";
 
-const isDesktop = () => {
+const shouldUseServerApi = () => {
   if (typeof window === "undefined") return true;
-  return Boolean(
+  const isElectron = Boolean(
     (window as unknown as Record<string, unknown>).electronAPI ||
     navigator.userAgent.includes("Electron"),
   );
+  return isElectron || process.env.NEXT_PUBLIC_MAP_OF_US_STORAGE_MODE !== "oss";
 };
 
 const readLegacyIndexedDb = async (): Promise<Record<string, string>> => {
@@ -190,7 +191,7 @@ const ensureMigrated = () => {
 };
 
 const fetchServerStore = async (): Promise<LoginPhotoServerStore> => {
-  if (!isDesktop()) {
+  if (!shouldUseServerApi()) {
     const { readLoginPhotos: readFromOss } = await import("@/lib/client/storage");
     const photos = await readFromOss();
     return { photos, texts: {} };
@@ -217,7 +218,7 @@ export const readLoginPhotoStore = async (): Promise<LoginPhotoServerStore> => {
 };
 
 export const readLoginPhotos = async (): Promise<Record<string, string>> => {
-  if (!isDesktop()) {
+  if (!shouldUseServerApi()) {
     const { readLoginPhotos: readFromOss } = await import("@/lib/client/storage");
     return readFromOss();
   }
@@ -236,7 +237,7 @@ export const readLoginPhoto = async (slotId: string): Promise<string | undefined
 };
 
 export const writeLoginPhoto = async (slotId: string, image: string): Promise<void> => {
-  if (!isDesktop()) {
+  if (!shouldUseServerApi()) {
     const { writeLoginPhoto: writeToOss } = await import("@/lib/client/storage");
     await writeToOss(slotId, image);
     return;
@@ -266,7 +267,7 @@ export const writeLoginPhotoText = async (slotId: string, text: LoginPhotoText):
 };
 
 export const deleteLoginPhoto = async (slotId: string): Promise<void> => {
-  if (!isDesktop()) {
+  if (!shouldUseServerApi()) {
     const { deleteLoginPhoto: deleteFromOss } = await import("@/lib/client/storage");
     await deleteFromOss(slotId);
     return;

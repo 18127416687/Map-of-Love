@@ -5,6 +5,9 @@ const isMobile = process.env.BUILD_TARGET === "mobile";
 const nextConfig: NextConfig = {
   output: isMobile ? "export" : "standalone",
   trailingSlash: isMobile,
+  env: {
+    NEXT_PUBLIC_MAP_OF_US_STORAGE_MODE: isMobile ? "oss" : "server",
+  },
   outputFileTracingExcludes: isMobile ? undefined : {
     "/*": ["data/*.private.json"],
   },

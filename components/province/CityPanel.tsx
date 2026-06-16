@@ -292,8 +292,8 @@ export default function CityPanel({
       });
       resetForm(true);
       setFormOpen(false);
-    } catch {
-      setSaveError("保存失败，请稍后再试");
+    } catch (error) {
+      setSaveError(`保存失败：${getErrorMessage(error)}`);
     } finally {
       if (mountedRef.current) setIsSaving(false);
     }
@@ -311,8 +311,8 @@ export default function CityPanel({
 
     try {
       await onSetCover(city.id, memory.id, photo);
-    } catch {
-      setCoverError("封面保存失败，请稍后再试");
+    } catch (error) {
+      setCoverError(`封面保存失败：${getErrorMessage(error)}`);
     } finally {
       if (mountedRef.current) setSettingCover("");
     }
@@ -771,5 +771,9 @@ export default function CityPanel({
       </motion.div>
     </motion.article>
   );
+}
+
+function getErrorMessage(error: unknown) {
+  return error instanceof Error && error.message ? error.message : "请稍后再试";
 }
 

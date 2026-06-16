@@ -9,6 +9,7 @@ import {
   deleteMemory as deleteMemoryFromStorage,
   getStorageMode,
 } from "@/lib/client/storage";
+import { isProtocolLessExternalImageUrl } from "@/components/LocalPrivacyImage";
 
 export type BrowserTimeout = ReturnType<Window["setTimeout"]>;
 export type PhotoDraft = {
@@ -68,7 +69,11 @@ export const isDataImageUrl = (url?: string | null): url is string =>
   typeof url === "string" && url.startsWith("data:image/");
 
 export const isBrowserImageUrl = (url?: string | null): url is string =>
-  typeof url === "string" && (url.startsWith("data:image/") || url.startsWith("https://"));
+  typeof url === "string" &&
+  (url.startsWith("data:image/") ||
+    url.startsWith("http://") ||
+    url.startsWith("https://") ||
+    isProtocolLessExternalImageUrl(url));
 
 export const normalizeMemoryDate = (value: string) => {
   const match = value.match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/);
@@ -130,8 +135,8 @@ export async function memoryApiCall(
         await writeMemoriesToStorage(memories);
         return { memories };
       }
-    } catch {
-      throw new Error("Failed");
+    } catch (error) {
+      throw new Error(getErrorMessage(error));
     }
     throw new Error("Failed");
   }
@@ -146,9 +151,18 @@ export async function memoryApiCall(
     writeAdminMode(false);
     throw new Error("Admin session expired");
   }
-  if (!response.ok) throw new Error("Failed");
+  if (!response.ok) throw new Error(await readMemoryApiError(response));
 
   return response.json();
+}
+
+async function readMemoryApiError(response: Response) {
+  const payload = await response.json().catch(() => null) as { error?: unknown } | null;
+  return typeof payload?.error === "string" && payload.error ? payload.error : "Failed";
+}
+
+function getErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : "Failed";
 }
 
 export function dispatchMemoryUpdate(memories: LocalMemoryStore) {

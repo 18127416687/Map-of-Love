@@ -1,7 +1,8 @@
 import { type Memory, type MemoryMood } from "@/data/memories";
 import { type LocalMemoryStore, memoryStoreUpdatedEvent } from "@/data/progress";
-import { type OssConfig, getStoredOssConfig, ossGetJson, ossPutJson, ossPutImage } from "./oss";
+import { ossGetJson, ossPutJson, ossPutImage } from "./oss";
 import { cities } from "@/data/cities";
+import { getCityObjectKeySegment } from "@/lib/objectKeys";
 
 async function uploadMemoryImagesOss(memory: Memory): Promise<Memory> {
   const rawPhotos = memory.photos?.length ? memory.photos : [memory.image];
@@ -9,7 +10,7 @@ async function uploadMemoryImagesOss(memory: Memory): Promise<Memory> {
   const nonDataUrlPhotos = rawPhotos.filter((p) => !p.startsWith("data:image/"));
   
   const city = cities.find((c) => c.id === memory.cityId);
-  const folderName = city ? city.name : memory.cityId;
+  const folderName = getCityObjectKeySegment(city, memory.cityId);
   const timestamp = Date.now();
 
   let uploadedPhotos: string[] = [...nonDataUrlPhotos];
@@ -17,7 +18,7 @@ async function uploadMemoryImagesOss(memory: Memory): Promise<Memory> {
   if (dataUrlPhotos.length > 0) {
     const urls = await Promise.all(
       dataUrlPhotos.map((photo, index) =>
-        ossPutImage(`memories/${folderName}/${timestamp}-${index + 1}`, photo)
+        ossPutImage(`memories/${folderName}/${timestamp}-${index + 1}.${getDataImageExtension(photo)}`, photo)
       )
     );
     uploadedPhotos = [...nonDataUrlPhotos, ...urls];
@@ -52,7 +53,8 @@ export function getStorageMode(): StorageMode {
     navigator.userAgent.includes("Electron"),
   );
 
-  cachedMode = isElectron ? "electron" : "oss";
+  const isDirectOss = process.env.NEXT_PUBLIC_MAP_OF_US_STORAGE_MODE === "oss";
+  cachedMode = isElectron || !isDirectOss ? "electron" : "oss";
   return cachedMode;
 }
 
@@ -115,7 +117,7 @@ export async function writeMemories(memories: LocalMemoryStore): Promise<void> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ memories }),
   });
-  if (!response.ok) throw new Error("Failed to write memories");
+  if (!response.ok) throw new Error(await readApiError(response, "Failed to write memories"));
 }
 
 export async function saveMemory(
@@ -141,7 +143,7 @@ export async function saveMemory(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ memory }),
   });
-  if (!response.ok) throw new Error("Failed to save memory");
+  if (!response.ok) throw new Error(await readApiError(response, "Failed to save memory"));
   return response.json();
 }
 
@@ -168,7 +170,7 @@ export async function updateMemory(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ cityId, memoryId, memory }),
   });
-  if (!response.ok) throw new Error("Failed to update memory");
+  if (!response.ok) throw new Error(await readApiError(response, "Failed to update memory"));
   return response.json();
 }
 
@@ -223,10 +225,10 @@ export async function writeCityAsset(
   if (mode === "oss") {
     const assets = await readCityAssets();
     const city = cities.find((c) => c.id === cityId);
-    const folderName = city ? city.name : cityId;
+    const folderName = getCityObjectKeySegment(city, cityId);
     let finalImage = image;
     if (image.startsWith("data:image/")) {
-      finalImage = await ossPutImage(`assets/${folderName}-${Date.now()}`, image);
+      finalImage = await ossPutImage(`assets/${folderName}-${Date.now()}.${getDataImageExtension(image)}`, image);
     }
     const nextAssets = { ...assets, [cityId]: finalImage };
     await ossPutJson("city-assets", nextAssets);
@@ -238,7 +240,7 @@ export async function writeCityAsset(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ cityId, image }),
   });
-  if (!response.ok) throw new Error("Failed to write city asset");
+  if (!response.ok) throw new Error(await readApiError(response, "Failed to write city asset"));
   const data = await response.json();
   return data.assets ?? {};
 }
@@ -288,7 +290,7 @@ export async function writeLoginPhoto(
     const store = await ossGetJson<{ photos: Record<string, string>; texts: Record<string, unknown> }>("login-photos", { photos: {}, texts: {} });
     let finalImage = image;
     if (image.startsWith("data:image/")) {
-      finalImage = await ossPutImage(`login-photos/${slotId}-${Date.now()}`, image);
+      finalImage = await ossPutImage(`login-photos/${slotId}-${Date.now()}.${getDataImageExtension(image)}`, image);
     }
     const nextStore = { ...store, photos: { ...store.photos, [slotId]: finalImage } };
     await ossPutJson("login-photos", nextStore);
@@ -303,10 +305,23 @@ export async function writeLoginPhoto(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ slotId, image }),
   });
-  if (!response.ok) throw new Error("Failed to write login photo");
+  if (!response.ok) throw new Error(await readApiError(response, "Failed to write login photo"));
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("mapofus:login-photos-updated"));
   }
+}
+
+async function readApiError(response: Response, fallback: string): Promise<string> {
+  const payload = await response.json().catch(() => null) as { error?: unknown } | null;
+  return typeof payload?.error === "string" && payload.error ? payload.error : fallback;
+}
+
+function getDataImageExtension(dataUrl: string) {
+  const mimeType = /^data:([^;]+);base64,/.exec(dataUrl)?.[1];
+  if (mimeType === "image/png") return "png";
+  if (mimeType === "image/webp") return "webp";
+  if (mimeType === "image/gif") return "gif";
+  return "jpg";
 }
 
 export async function deleteLoginPhoto(slotId: string): Promise<void> {

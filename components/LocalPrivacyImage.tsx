@@ -25,7 +25,21 @@ const isPotentialPrivatePhoto = (src: string) =>
   src.startsWith("/logo/") ||
   src.startsWith("data:image/") ||
   src.startsWith("blob:") ||
-  src.startsWith("https://");
+  src.startsWith("http://") ||
+  src.startsWith("https://") ||
+  isProtocolLessExternalImageUrl(src);
+
+export const isProtocolLessExternalImageUrl = (src: string) =>
+  /^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?::\d+)?\/.+/i.test(src);
+
+const isQiniuHttpOnlyTestDomain = (src: string) =>
+  /^https:\/\/[^/]+\.clouddn\.com(\/|$)/i.test(src);
+
+export const normalizeImageSrcForBrowser = (src: string) => {
+  if (isProtocolLessExternalImageUrl(src)) return `http://${src}`;
+  if (isQiniuHttpOnlyTestDomain(src)) return src.replace(/^https:\/\//i, "http://");
+  return src;
+};
 
 const localPrivacyPlaceholder =
   "data:image/svg+xml;charset=utf-8," +
@@ -68,7 +82,7 @@ export const isLocalPrivacyMode = () => {
 };
 
 export const getLocalPrivacyImageSrc = (src: string) =>
-  isLocalPrivacyMode() && isPotentialPrivatePhoto(src) ? localPrivacyPlaceholder : src;
+  isLocalPrivacyMode() && isPotentialPrivatePhoto(src) ? localPrivacyPlaceholder : normalizeImageSrcForBrowser(src);
 
 const subscribeToStaticPrivacyMode = () => () => {};
 
@@ -89,7 +103,7 @@ export function LocalPrivacyImage({
   loading,
 }: Readonly<LocalPrivacyImageProps>) {
   const isLocalHost = useLocalPrivacyMode();
-  const imageSrc = isLocalHost && isPotentialPrivatePhoto(src) ? localPrivacyPlaceholder : src;
+  const imageSrc = isLocalHost && isPotentialPrivatePhoto(src) ? localPrivacyPlaceholder : normalizeImageSrcForBrowser(src);
 
   return (
     <Image
@@ -117,7 +131,7 @@ export function LocalPrivacyImg({
   className?: string;
 }>) {
   const isLocalHost = useLocalPrivacyMode();
-  const imageSrc = isLocalHost && isPotentialPrivatePhoto(src) ? localPrivacyPlaceholder : src;
+  const imageSrc = isLocalHost && isPotentialPrivatePhoto(src) ? localPrivacyPlaceholder : normalizeImageSrcForBrowser(src);
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
