@@ -17,18 +17,34 @@
 /.next/
 /out/
 
+# generated build artifacts
+/build/*.zip
+/build/*/
+!/build/icon.png
+
 # production
 /dist
 
 # misc
 .DS_Store
 *.pem
+*.tmp
+*.bak
+*.backup
 
 # debug
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+*.trace
+trace-*
+session-*.md
+
+# local editor/tool metadata
+/.idea/
+/.reasonix/
 
 # env files (can opt-in for committing if needed)
 .env*

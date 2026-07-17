@@ -11,13 +11,13 @@ const nextConfig: NextConfig = {
   outputFileTracingExcludes: isMobile ? undefined : {
     "/*": ["data/*.private.json"],
   },
-  serverExternalPackages: isMobile ? undefined : ["ali-oss"],
+  serverExternalPackages: isMobile ? undefined : ["ali-oss", "mysql2"],
   images: {
     unoptimized: isMobile,
     remotePatterns: [
       { protocol: "https", hostname: "**.aliyuncs.com" },
       { protocol: "http", hostname: "**.aliyuncs.com" },
-      { protocol: "https", hostname: "**.supabase.co" },
+      { protocol: "https", hostname: "photos.momojason.online" },
     ],
   },
 };

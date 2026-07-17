@@ -3,7 +3,7 @@ import { cities } from "@/data/cities";
 import { type Memory } from "@/data/memories";
 import { type LocalMemoryStore } from "@/data/progress";
 import { requireAdminSession, requireSiteSession } from "@/lib/server/auth";
-import { assertWritableStorageConfigured, readJsonValue, writeJsonValue } from "@/lib/server/supabase";
+import { assertWritableStorageConfigured, readJsonValue, writeJsonValue } from "@/lib/server/mysql";
 import { uploadImagesConcurrent } from "@/lib/server/oss";
 import { getCityObjectKeySegment } from "@/lib/objectKeys";
 

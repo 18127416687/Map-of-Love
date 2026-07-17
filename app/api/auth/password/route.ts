@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireAdminSession } from "@/lib/server/auth";
 import { writePassword } from "@/lib/server/passwords";
-import { assertWritableStorageConfigured } from "@/lib/server/supabase";
+import { assertWritableStorageConfigured } from "@/lib/server/mysql";
 
 export async function POST(request: NextRequest) {
   const authError = requireAdminSession(request);

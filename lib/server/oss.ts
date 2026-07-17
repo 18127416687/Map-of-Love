@@ -1,9 +1,5 @@
-import { readFile, writeFile } from "fs/promises";
 import OSS from "ali-oss";
 import sharp from "sharp";
-import { getPrivateDataFilePath } from "./dataDir";
-import { uploadDataImage } from "./supabase";
-import { isSupabaseConfigured, readJsonValue, writeJsonValue } from "./supabase";
 import {
   createQiniuUploadToken,
   getQiniuPublicUrl,
@@ -15,10 +11,8 @@ import {
   type AliyunOssConfig,
   type ObjectStorageConfig,
   type QiniuOssConfig,
+  normalizeDomain,
 } from "../objectStorage";
-
-const ossConfigPath = getPrivateDataFilePath("ossConfig.private.json");
-const ossConfigStoreKey = "oss-config";
 
 export type OssConfig = ObjectStorageConfig;
 
@@ -26,37 +20,15 @@ let cachedClient: OSS | null = null;
 let lastConfigKey = "";
 
 export async function getOssConfig(): Promise<OssConfig | null> {
-  if (isSupabaseConfigured) {
-    const config = await readJsonValue<unknown>(ossConfigStoreKey, null);
-    const normalized = normalizeObjectStorageConfig(config);
-    if (normalized) return normalized;
-  }
-
-  try {
-    const data = await readFile(ossConfigPath, "utf-8");
-    const parsed = JSON.parse(data);
-    return normalizeObjectStorageConfig(parsed);
-  } catch {
-    // file might not exist yet
-  }
-  return null;
-}
-
-export async function setOssConfig(config: OssConfig | null) {
-  if (isSupabaseConfigured) {
-    await writeJsonValue(ossConfigStoreKey, config ?? {});
-    cachedClient = null;
-    lastConfigKey = "";
-    return;
-  }
-
-  if (!config) {
-    await writeFile(ossConfigPath, JSON.stringify({}), "utf-8");
-  } else {
-    await writeFile(ossConfigPath, JSON.stringify(config), "utf-8");
-  }
-  cachedClient = null;
-  lastConfigKey = "";
+  const config = normalizeObjectStorageConfig({
+    provider: "aliyun",
+    region: process.env.ALIYUN_OSS_REGION,
+    bucket: process.env.ALIYUN_OSS_BUCKET,
+    accessKeyId: process.env.ALIYUN_OSS_ACCESS_KEY_ID,
+    accessKeySecret: process.env.ALIYUN_OSS_ACCESS_KEY_SECRET,
+    publicBaseUrl: process.env.ALIYUN_OSS_PUBLIC_BASE_URL,
+  });
+  return config && !isQiniuConfig(config) ? config : null;
 }
 
 export async function getOssClient(): Promise<OSS | null> {
@@ -130,7 +102,7 @@ async function uploadWithRetry(
           "Cache-Control": "public, max-age=31536000, immutable",
         },
       });
-      return result.url;
+      return getAliyunPublicUrl(filePath, result.url);
     } catch (error) {
       lastError = error as Error;
       if (attempt < retries) {
@@ -251,12 +223,17 @@ export async function uploadImageWithFallback(
   fallbackFileName: string,
 ): Promise<string> {
   const config = await getOssConfig();
-  let url = await uploadDataImageOSS(value, pathPrefix, fallbackFileName, config).catch((error: unknown) => {
+  const url = await uploadDataImageOSS(value, pathPrefix, fallbackFileName, config).catch((error: unknown) => {
     if (!shouldFallbackAfterObjectStorageUploadError(config)) throw error;
     return value;
   });
-  if (url === value) {
-    url = await uploadDataImage(value, pathPrefix, fallbackFileName);
-  }
   return url;
+}
+
+function getAliyunPublicUrl(filePath: string, fallbackUrl: string): string {
+  const publicBaseUrl = process.env.ALIYUN_OSS_PUBLIC_BASE_URL?.trim();
+  if (!publicBaseUrl) return fallbackUrl;
+
+  const cleanPath = filePath.replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/");
+  return `${normalizeDomain(publicBaseUrl)}/${cleanPath}`;
 }

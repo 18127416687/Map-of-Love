@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { cities } from "@/data/cities";
 import { requireAdminSession, requireSiteSession } from "@/lib/server/auth";
-import { assertWritableStorageConfigured, readJsonValue, writeJsonValue } from "@/lib/server/supabase";
+import { assertWritableStorageConfigured, readJsonValue, writeJsonValue } from "@/lib/server/mysql";
 import { uploadImageWithFallback } from "@/lib/server/oss";
 import { getCityObjectKeySegment } from "@/lib/objectKeys";
 

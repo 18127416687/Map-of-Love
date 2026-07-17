@@ -6,6 +6,7 @@ export interface AliyunOssConfig {
   accessKeyId: string;
   accessKeySecret: string;
   bucket: string;
+  publicBaseUrl?: string;
 }
 
 export interface QiniuOssConfig {
@@ -20,7 +21,7 @@ export interface QiniuOssConfig {
 
 export type ObjectStorageConfig = AliyunOssConfig | QiniuOssConfig;
 
-type RawConfig = Partial<Record<keyof QiniuOssConfig, unknown>>;
+type RawConfig = Partial<Record<keyof AliyunOssConfig | keyof QiniuOssConfig, unknown>>;
 
 const requiredBaseFields = ["region", "accessKeyId", "accessKeySecret", "bucket"] as const;
 
@@ -56,7 +57,12 @@ export function normalizeObjectStorageConfig(value: unknown): ObjectStorageConfi
     };
   }
 
-  return { provider, ...base };
+  const publicBaseUrl = asTrimmedString(raw.publicBaseUrl);
+  return {
+    provider,
+    ...base,
+    ...(publicBaseUrl ? { publicBaseUrl: normalizeDomain(publicBaseUrl) } : {}),
+  };
 }
 
 export function normalizeDomain(value: string): string {

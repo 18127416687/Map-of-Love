@@ -1,30 +1,25 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireAdminSession } from "@/lib/server/auth";
-import { getOssConfig, setOssConfig } from "@/lib/server/oss";
-import {
-  createObjectStorageFormState,
-  getObjectStorageConfigForSave,
-  type ObjectStorageFormValues,
-} from "@/lib/objectStorageForm";
-import { assertWritableStorageConfigured } from "@/lib/server/supabase";
+import { getOssConfig } from "@/lib/server/oss";
 
 export async function GET(request: NextRequest) {
   const authError = requireAdminSession(request);
   if (authError) return authError;
 
   const config = await getOssConfig();
-  return NextResponse.json({ config: config ? createObjectStorageFormState(config) : null });
+
+  return NextResponse.json({
+    configured: Boolean(config),
+    provider: config?.provider ?? "aliyun",
+    region: config?.region ?? null,
+    bucket: config?.bucket ?? null,
+    publicBaseUrl: process.env.ALIYUN_OSS_PUBLIC_BASE_URL?.trim() || null,
+  });
 }
 
-export async function POST(request: NextRequest) {
-  const authError = requireAdminSession(request);
-  if (authError) return authError;
-
-  const payload = (await request.json().catch(() => null)) as ObjectStorageFormValues | null;
-  const storedConfig = await getOssConfig();
-  const config = payload ? getObjectStorageConfigForSave(payload, storedConfig) : null;
-
-  assertWritableStorageConfigured();
-  await setOssConfig(config);
-  return NextResponse.json({ config: config ? createObjectStorageFormState(config) : null });
+export async function POST() {
+  return NextResponse.json(
+    { error: "Object storage credentials must be configured on the server." },
+    { status: 405 },
+  );
 }
